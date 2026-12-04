@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backseat — Maquettes v2 : démarrage & panneaux</title>
+<style>
+/* ═══ Tokens (identiques à game-detail-v2) ═══════════════════════ */
+:root {
+  --bg: oklch(0.14 0.012 250);
+  --raised: oklch(0.185 0.015 250);
+  --raised-2: oklch(0.225 0.018 250);
+  --text-1: oklch(0.96 0.006 250);
+  --text-2: oklch(0.72 0.012 250);
+  --text-3: oklch(0.52 0.012 250);
+  --green: oklch(0.80 0.16 160);
+  --green-ink: oklch(0.20 0.06 160);
+  --green-soft: oklch(0.80 0.16 160 / 12%);
+  --blue: oklch(0.72 0.13 235);
+  --blue-soft: oklch(0.72 0.13 235 / 12%);
+  --amber: oklch(0.80 0.14 80);
+  --red: oklch(0.70 0.18 20);
+  --r-lg: 20px; --r-md: 13px; --r-sm: 9px;
+  --shadow: 0 14px 50px -12px oklch(0 0 0 / 50%);
+  --titlebar-h: 44px;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: oklch(0.975 0.004 250); --raised: oklch(1 0 0); --raised-2: oklch(0.945 0.006 250);
+    --text-1: oklch(0.20 0.02 250); --text-2: oklch(0.46 0.02 250); --text-3: oklch(0.60 0.02 250);
+    --green: oklch(0.52 0.13 160); --green-ink: oklch(0.98 0.01 160); --green-soft: oklch(0.52 0.13 160 / 10%);
+    --blue: oklch(0.52 0.14 240); --blue-soft: oklch(0.52 0.14 240 / 9%);
+    --shadow: 0 14px 50px -16px oklch(0.3 0.03 250 / 16%);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--font); font-size: 14px; background: var(--bg); color: var(--text-1); -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; }
+svg { flex-shrink: 0; }
+::-webkit-scrollbar { width: 7px; }
+::-webkit-scrollbar-thumb { background: oklch(1 0 0 / 12%); border-radius: 4px; }
+@media (prefers-color-scheme: light) { ::-webkit-scrollbar-thumb { background: oklch(0.3 0.03 250 / 18%); } }
+:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--green); border-radius: 6px; }
+
+/* ═══ Écrans & sélecteur ═════════════════════════════════════════ */
+.screen { display: none; position: absolute; inset: 0; }
+.screen.on { display: flex; flex-direction: column; }
+.switcher {
+  position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 9999;
+  display: flex; gap: 3px; padding: 4px; border-radius: 99px;
+  background: oklch(0.2 0.02 250 / 92%); backdrop-filter: blur(12px);
+  box-shadow: var(--shadow); border: 1px solid oklch(1 0 0 / 10%);
+}
+.switcher button {
+  border: none; background: none; color: oklch(1 0 0 / 60%);
+  font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 99px; cursor: pointer;
+  transition: all .15s; white-space: nowrap;
+}
+.switcher button:hover { color: #fff; }
+.switcher button.on { background: var(--green); color: var(--green-ink); }
+
+/* ═══ Composants partagés ════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 18px; border-radius: 99px;
+  font-size: 13px; font-weight: 650; cursor: pointer; border: none; transition: all .15s; white-space: nowrap;
+}
+.btn--go { background: linear-gradient(135deg, var(--green), oklch(0.72 0.15 190)); color: var(--green-ink); box-shadow: 0 6px 22px -6px oklch(0.80 0.16 160 / 45%); }
+.btn--go:hover { transform: translateY(-1px); }
+.btn--soft { background: var(--raised-2); color: var(--text-1); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 8%); }
+.btn--soft:hover { filter: brightness(1.1); }
+.btn--sm { height: 30px; padding: 0 13px; font-size: 12px; }
+.btn:disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.ghost-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: var(--r-sm);
+  background: none; border: none; color: var(--text-2); cursor: pointer; transition: all .15s;
+}
+.ghost-icon:hover { background: oklch(1 0 0 / 8%); color: var(--text-1); }
+@media (prefers-color-scheme: light) { .ghost-icon:hover { background: oklch(0.3 0.03 250 / 8%); } }
+.field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 7px; }
+.input {
+  width: 100%; padding: 10px 14px; background: var(--bg);
+  border: 1px solid oklch(1 0 0 / 7%); border-radius: var(--r-md);
+  color: var(--text-1); font-size: 13.5px; font-family: inherit; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+@media (prefers-color-scheme: light) { .input { background: var(--raised-2); border-color: oklch(0.3 0.03 250 / 10%); } }
+.input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+.input::placeholder { color: var(--text-3); }
+.tag-blue { font-size: 10.5px; font-weight: 650; color: var(--blue); background: var(--blue-soft); padding: 2px 9px; border-radius: 99px; }
+.tag-green { font-size: 10.5px; font-weight: 650; color: var(--green); background: var(--green-soft); padding: 2px 9px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px; }
+
+/* Overlay modal */
+.overlay { position: absolute; inset: 0; background: oklch(0.08 0.01 250 / 62%); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; animation: fade .18s; }
+.modal {
+  width: 560px; max-width: calc(100vw - 48px); max-height: calc(100vh - 90px);
+  display: flex; flex-direction: column;
+  background: var(--bg); border-radius: 22px; box-shadow: var(--shadow);
+  border: 1px solid oklch(1 0 0 / 8%); overflow: hidden;
+  animation: pop .2s cubic-bezier(.2,.9,.3,1);
+}
+@media (prefers-color-scheme: light) { .modal { border-color: oklch(0.3 0.03 250 / 10%); } }
+.modal--wide { width: 720px; }
+.modal__head { display: flex; align-items: center; gap: 10px; padding: 18px 22px 14px; }
+.modal__title { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+.modal__title svg { color: var(--green); }
+.modal__head .ghost-icon { margin-left: auto; }
+.modal__body { padding: 4px 22px 20px; overflow-y: auto; flex: 1; }
+.modal__foot { display: flex; justify-content: flex-end; gap: 9px; padding: 14px 22px 18px; border-top: 1px solid oklch(1 0 0 / 6%); }
+@media (prefers-color-scheme: light) { .modal__foot { border-top-color: oklch(0.3 0.03 250 / 8%); } }
+
+/* Onglets */
+.tabs { display: flex; gap: 5px; padding: 0 22px 14px; }
+.tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+  color: var(--text-3); background: none; border: none; cursor: pointer; transition: all .15s;
+}
+.tab:hover { color: var(--text-1); background: var(--raised); }
+.tab.on { background: var(--green-soft); color: var(--green); }
+
+/* ═══ 1. Splash ══════════════════════════════════════════════════ */
+.splash { align-items: center; justify-content: center; background:
+  radial-gradient(ellipse 80% 60% at 50% 0%, oklch(0.35 0.08 165 / 25%), transparent 65%),
+  radial-gradient(ellipse 70% 50% at 50% 100%, oklch(0.3 0.07 240 / 22%), transparent 65%),
+  var(--bg); }
+.splash__inner { display: flex; flex-direction: column; align-items: center; gap: 0; animation: rise .5s ease; }
+.splash__mark {
+  width: 76px; height: 76px; border-radius: 24px; margin-bottom: 20px;
+  background: linear-gradient(135deg, var(--green), oklch(0.65 0.15 220));
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 16px 44px -10px oklch(0.80 0.16 160 / 50%);
+}
+.splash__mark svg { width: 38px; height: 38px; color: var(--green-ink); }
+.splash__name { font-size: 27px; font-weight: 800; letter-spacing: 0.14em; }
+.splash__name b { color: var(--green); font-weight: 800; }
+.splash__steps { margin-top: 34px; display: flex; flex-direction: column; gap: 11px; min-width: 250px; }
+.step { display: flex; align-items: center; gap: 11px; font-size: 13px; color: var(--text-3); opacity: 0; animation: rise .4s ease forwards; }
+.step:nth-child(1) { animation-delay: .15s; } .step:nth-child(2) { animation-delay: .55s; } .step:nth-child(3) { animation-delay: .95s; }
+.step--done { color: var(--text-2); }
+.step--run { color: var(--text-1); }
+.step__tick { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--green-soft); color: var(--green); }
+.step__spin { width: 14px; height: 14px; border: 2px solid var(--raised-2); border-top-color: var(--green); border-radius: 50%; animation: rot .7s linear infinite; }
+.step__dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid oklch(1 0 0 / 10%); }
+@media (prefers-color-scheme: light) { .step__dot { border-color: oklch(0.3 0.03 250 / 15%); } }
+.splash__bar { width: 250px; height: 3px; border-radius: 3px; margin-top: 26px; background: var(--raised-2); overflow: hidden; }
+.splash__bar i { display: block; height: 100%; width: 72%; border-radius: 3px; background: linear-gradient(90deg, var(--green), oklch(0.72 0.15 220)); animation: grow 2.2s ease forwards; }
+.splash__ver { position: absolute; bottom: 20px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+@keyframes rot { to { transform: rotate(360deg); } }
+@keyframes grow { to { width: 100%; } }
+@keyframes rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { transform: scale(.97) translateY(8px); opacity: 0; } }
+
+/* ═══ 2–3. Paramètres ════════════════════════════════════════════ */
+.row-flex { display: flex; gap: 9px; }
+.row-flex .input { flex: 1; }
+.settings-hint { font-size: 12px; color: var(--text-3); line-height: 1.6; margin-bottom: 18px; }
+.settings-hint a { color: var(--blue); text-decoration: none; font-weight: 600; }
+.settings-hint a:hover { text-decoration: underline; }
+.sep { border: none; border-top: 1px solid oklch(1 0 0 / 6%); margin: 20px 0; }
+@media (prefers-color-scheme: light) { .sep { border-top-color: oklch(0.3 0.03 250 / 8%); } }
+.field + .field { margin-top: 16px; }
+
+/* Cartes fournisseurs cloud */
+.provider {
+  border: 1px solid oklch(1 0 0 / 7%); border-radius: var(--r-lg);
+  padding: 16px 18px; margin-bottom: 12px; transition: all .15s;
+}
+@media (prefers-color-scheme: light) { .provider { border-color: oklch(0.3 0.03 250 / 10%); } }
+.provider--active { border-color: var(--green); background: var(--green-soft); }
+.provider__head { display: flex; align-items: center; gap: 11px; margin-bottom: 4px; }
+.provider__logo { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; background: var(--raised-2); }
+.provider__name { font-weight: 700; font-size: 14px; flex: 1; }
+.provider__body { font-size: 12.5px; color: var(--text-3); margin: 8px 0 12px; line-height: 1.55; }
+.provider__form { display: flex; flex-direction: column; gap: 9px; }
+
+/* ═══ 4. Ajouter un jeu ══════════════════════════════════════════ */
+.search-pill {
+  display: flex; align-items: center; gap: 9px; padding: 9px 14px;
+  background: var(--raised); border: 1px solid oklch(1 0 0 / 7%); border-radius: 99px;
+  color: var(--text-3); margin-bottom: 14px; transition: all .15s;
+}
+@media (prefers-color-scheme: light) { .search-pill { border-color: oklch(0.3 0.03 250 / 10%); } }
+.search-pill:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+.search-pill input { flex: 1; background: none; border: none; outline: none; color: var(--text-1); font-size: 13px; }
+.search-pill input::placeholder { color: var(--text-3); }
+.gamelist { display: flex; flex-direction: column; gap: 2px; max-height: 250px; overflow-y: auto; margin-bottom: 16px; }
+.gl-item { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: var(--r-md); cursor: pointer; transition: background .12s; }
+.gl-item:hover { background: var(--raised); }
+.gl-item--on { background: var(--green-soft); }
+.gl-item__art { width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 8%); }
+.gl-item__name { font-size: 13px; font-weight: 550; }
+.gl-item--on .gl-item__name { color: var(--green); }
+.gl-item__sub { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.gl-item__check { margin-left: auto; color: var(--green); }
+.detect-box {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--raised); border-radius: var(--r-md); padding: 11px 14px; margin-top: 12px;
+}
+.detect-box code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 11.5px; color: var(--text-2); word-break: break-all; flex: 1; }
+
+/* ═══ 5. Explorateur ═════════════════════════════════════════════ */
+.tree-tools { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.tree-tools .count { font-size: 12px; color: var(--text-3); margin-left: auto; font-variant-numeric: tabular-nums; }
+.tlink { background: none; border: none; color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 9px; border-radius: 7px; }
+.tlink:hover { background: var(--blue-soft); }
+.tree { background: var(--raised); border-radius: var(--r-md); padding: 10px 8px; margin-bottom: 14px; max-height: 280px; overflow-y: auto; font-size: 13px; }
+.tnode { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 7px; cursor: pointer; }
+.tnode:hover { background: var(--raised-2); }
+.tnode--sel { background: var(--green-soft); }
+.tnode svg { color: var(--text-3); }
+.tnode .size { margin-left: auto; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tnode .chk { width: 15px; height: 15px; border-radius: 4.5px; border: 1.5px solid oklch(1 0 0 / 22%); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+@media (prefers-color-scheme: light) { .tnode .chk { border-color: oklch(0.3 0.03 250 / 25%); } }
+.tnode--sel .chk, .chk.on { background: var(--green); border-color: var(--green); color: var(--green-ink); }
+.tree-summary { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-2); margin-bottom: 12px; }
+.tree-summary b { color: var(--green); }
+.progress { margin-bottom: 4px; }
+.progress__track { height: 5px; border-radius: 3px; background: var(--raised-2); overflow: hidden; }
+.progress__fill { height: 100%; width: 62%; border-radius: 3px; background: linear-gradient(90deg, var(--green), oklch(0.72 0.15 220)); transition: width .3s; }
+.progress__meta { display: flex; justify-content: space-between; margin-top: 7px; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.progress__meta b { color: var(--green); }
+
+/* ═══ 6. Suggestions cloud ═══════════════════════════════════════ */
+.sugg { display: flex; flex-direction: column; gap: 10px; }
+.sugg-item { display: flex; align-items: center; gap: 13px; background: var(--raised); border-radius: var(--r-lg); padding: 13px 16px; }
+.sugg-item__art { width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0; }
+.sugg-item__meta { flex: 1; min-width: 0; }
+.sugg-item__name { font-size: 13.5px; font-weight: 650; }
+.sugg-item__sub { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.sugg-item--added { opacity: .65; }
+
+/* ═══ 7. Visionneuse ═════════════════════════════════════════════ */
+.viewer { flex: 1; display: flex; flex-direction: column; background: oklch(0.07 0.01 250); }
+.viewer__shot { flex: 1; display: flex; align-items: center; justify-content: center; padding: 34px; }
+.viewer__frame { width: 78%; height: 88%; border-radius: var(--r-md);
+  background: linear-gradient(135deg, oklch(0.32 0.09 165 / 90%), oklch(0.25 0.08 230 / 90%));
+  box-shadow: var(--shadow); position: relative; display:flex; align-items:center; justify-content:center;
+  color: oklch(1 0 0 / 35%); font-size: 13px; }
+.viewer__bar { display: flex; align-items: center; gap: 12px; padding: 14px 22px 18px; }
+.viewer__thumbs { display: flex; gap: 8px; }
+.viewer__thumbs div { width: 74px; height: 48px; border-radius: 8px; cursor: pointer; opacity: .45; transition: all .15s; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 10%); }
+.viewer__thumbs div:hover { opacity: .8; }
+.viewer__thumbs .cur { opacity: 1; box-shadow: 0 0 0 2px var(--green); }
+.viewer__cap { font-size: 12px; color: var(--text-3); margin-left: auto; }
+.viewer__cap b { color: var(--text-2); }
+</style>
+</head>
+<body>
+
+<!-- ════ ÉCRAN 1 : Démarrage ════ -->
+<div class="screen on" id="s-splash">
+  <div class="splash" style="flex:1; display:flex;">
+    <div class="splash__inner">
+      <div class="splash__mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"/></svg>
+      </div>
+      <div class="splash__name">BACK<b>SEAT</b></div>
+      <div class="splash__steps">
+        <div class="step step--done" style="animation-delay:.1s;">
+          <span class="step__tick"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          Bibliothèque chargée · 6 jeux
+        </div>
+        <div class="step step--done" style="animation-delay:.4s;">
+          <span class="step__tick"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          Google Drive connecté
+        </div>
+        <div class="step step--run">
+          <span class="step__spin"></span>
+          Synchronisation des statuts…
+        </div>
+      </div>
+      <div class="splash__bar"><i></i></div>
+    </div>
+    <span class="splash__ver">v2.0.0</span>
+  </div>
+</div>
+
+<!-- ════ ÉCRAN 2 : Paramètres · Steam ════ -->
+<div class="screen" id="s-settings-steam">
+  <div class="overlay" style="flex:1;">
+    <div class="modal modal--wide">
+      <div class="modal__head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--green)"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="modal__title">Paramètres</span>
+        <button class="ghost-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="tabs">
+        <button class="tab on">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"/></svg>
+          Steam
+        </button>
+        <button class="tab" data-go="s-settings-cloud">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          Cloud Drive
+        </button>
+        <button class="tab">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
+          Debug
+        </button>
+      </div>
+      <div class="modal__body">
+        <div class="field">
+          <label>Steam Web API Key</label>
+          <div class="row-flex">
+            <input class="input" type="password" value="••••••••••••••••••••••" >
+            <button class="btn btn--soft btn--sm">Afficher</button>
+          </div>
+          <div class="settings-hint" style="margin:8px 0 0;">Récupérable sur <a href="#">steamcommunity.com/dev/apikey</a> — utilisée pour votre bibliothèque et vos amis.</div>
+        </div>
+        <div class="field">
+          <label>Steam ID (64-bit)</label>
+          <div class="row-flex">
+            <input class="input" value="76561198123456789">
+            <button class="btn btn--soft btn--sm">Détecter</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Dossier des backups locaux</label>
+          <div class="row-flex">
+            <input class="input" value="/home/nath/.backseat/backups">
+            <button class="btn btn--soft btn--sm">Parcourir</button>
+          </div>
+        </div>
+        <hr class="sep">
+        <div class="field">
+          <label>Dossier Steam</label>
+          <div class="row-flex">
+            <input class="input" value="/home/nath/.steam/steam">
+            <button class="btn btn--soft btn--sm">Détecter</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--soft">Annuler</button>
+        <button class="btn btn--go">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ÉCRAN 3 : Paramètres · Cloud ════ -->
+<div class="screen" id="s-settings-cloud">
+  <div class="overlay" style="flex:1;">
+    <div class="modal modal--wide">
+      <div class="modal__head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--green)"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="modal__title">Paramètres</span>
+        <button class="ghost-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="tabs">
+        <button class="tab" data-go="s-settings-steam">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"/></svg>
+          Steam
+        </button>
+        <button class="tab on">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          Cloud Drive
+        </button>
+        <button class="tab">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
+          Debug
+        </button>
+      </div>
+      <div class="modal__body">
+        <p class="settings-hint">Un seul drive peut être actif à la fois. Vos sauvegardes restent chez vous : Backseat n'utilise que votre propre espace.</p>
+
+        <div class="provider provider--active">
+          <div class="provider__head">
+            <div class="provider__logo" style="background:var(--blue-soft); color:var(--blue);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            </div>
+            <span class="provider__name">Google Drive</span>
+            <span class="tag-green">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Connecté · nath@gmail.com
+            </span>
+          </div>
+          <div class="provider__body">Dossier Backseat : <code style="font-family:ui-monospace,monospace;font-size:11px;">/Apps/Backseat</code></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn--soft btn--sm">Ouvrir l'autorisation…</button>
+            <button class="btn btn--soft btn--sm" style="color:var(--red);">Déconnecter</button>
+          </div>
+        </div>
+
+        <div class="provider">
+          <div class="provider__head">
+            <div class="provider__logo" style="background:var(--blue-soft); color:var(--blue);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            </div>
+            <span class="provider__name">Nextcloud</span>
+          </div>
+          <div class="provider__form">
+            <input class="input" placeholder="URL du serveur (https://cloud.exemple.fr)">
+            <div class="row-flex">
+              <input class="input" placeholder="Identifiant">
+              <input class="input" type="password" placeholder="Mot de passe d'application">
+            </div>
+            <button class="btn btn--soft btn--sm" style="align-self:flex-start;">Connecter</button>
+          </div>
+        </div>
+
+        <div class="provider">
+          <div class="provider__head">
+            <div class="provider__logo" style="background:var(--blue-soft); color:var(--blue);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l5.82-10.03a1 1 0 0 1 1.73 0l5.82 10.03A1 1 0 0 1 15.81 14Z"/><path d="M12.81 2h4.42a1 1 0 0 1 .87.5l3.71 6.4a1 1 0 0 1 0 1.01L18.8 15.5a1 1 0 0 1-.87.5h-4.42"/></svg>
+            </div>
+            <span class="provider__name">kDrive</span>
+          </div>
+          <div class="provider__form">
+            <div class="row-flex">
+              <input class="input" placeholder="Identifiant Infomaniak">
+              <input class="input" type="password" placeholder="Mot de passe d'application">
+            </div>
+            <button class="btn btn--soft btn--sm" style="align-self:flex-start;">Connecter</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--soft">Annuler</button>
+        <button class="btn btn--go">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ÉCRAN 4 : Ajouter un jeu ════ -->
+<div class="screen" id="s-addgame">
+  <div class="overlay" style="flex:1;">
+    <div class="modal modal--wide">
+      <div class="modal__head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--green)"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"/></svg>
+        <span class="modal__title">Ajouter un jeu</span>
+        <button class="ghost-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="tabs">
+        <button class="tab on">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"/></svg>
+          Steam
+        </button>
+        <button class="tab">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-1.5-5.5a2 2 0 0 0-1.93-1.5H6.43a2 2 0 0 0-1.93 1.5Z"/><path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4"/><circle cx="8" cy="6" r="2"/></svg>
+          Heroic
+        </button>
+      </div>
+      <div class="modal__body">
+        <div class="search-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" placeholder="Rechercher dans votre bibliothèque Steam…" value="el">
+        </div>
+        <div class="gamelist">
+          <div class="gl-item gl-item--on">
+            <div class="gl-item__art" style="background:linear-gradient(135deg, oklch(0.45 0.12 165), oklch(0.32 0.09 225));"></div>
+            <div>
+              <div class="gl-item__name">Elden Ring</div>
+              <div class="gl-item__sub">AppID 1245620 · 87 h</div>
+            </div>
+            <span class="gl-item__check"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </div>
+          <div class="gl-item">
+            <div class="gl-item__art" style="background:linear-gradient(135deg, oklch(0.5 0.1 120), oklch(0.4 0.08 160));"></div>
+            <div>
+              <div class="gl-item__name">Elden Ring Nightreign</div>
+              <div class="gl-item__sub">AppID 2622380 · 12 h</div>
+            </div>
+          </div>
+          <div class="gl-item">
+            <div class="gl-item__art" style="background:linear-gradient(135deg, oklch(0.55 0.13 85), oklch(0.45 0.1 45));"></div>
+            <div>
+              <div class="gl-item__name">Elex II</div>
+              <div class="gl-item__sub">AppID 897040 · 3 h</div>
+            </div>
+          </div>
+          <div class="gl-item" style="opacity:.4; pointer-events:none;">
+            <div class="gl-item__art" style="background:linear-gradient(135deg, oklch(0.4 0.09 260), oklch(0.3 0.06 300));"></div>
+            <div>
+              <div class="gl-item__name">Hollow Knight</div>
+              <div class="gl-item__sub">Déjà dans Backseat</div>
+            </div>
+          </div>
+        </div>
+        <div class="field" style="margin:0;">
+          <label style="display:flex; align-items:center; gap:8px;">
+            Dossier de sauvegarde
+            <span class="tag-green">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Détecté automatiquement · Steam userdata
+            </span>
+          </label>
+          <div class="detect-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            <code>/home/nath/.steam/steam/userdata/1245620/1245620/remote</code>
+            <button class="tlink">Modifier</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--soft">Annuler</button>
+        <button class="btn btn--go">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Ajouter à Backseat
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ÉCRAN 5 : Explorateur de sauvegarde ════ -->
+<div class="screen" id="s-tree">
+  <div class="overlay" style="flex:1;">
+    <div class="modal modal--wide">
+      <div class="modal__head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        <span class="modal__title">Envoyer la sauvegarde — Elden Ring</span>
+        <button class="ghost-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="tree-tools">
+          <button class="tlink">Tout cocher</button>
+          <button class="tlink">Tout décocher</button>
+          <span class="count">14 fichiers · 8,3 Mo sélectionnés</span>
+        </div>
+        <div class="tree">
+          <div class="tnode tnode--sel">
+            <span class="chk on"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            <span style="font-weight:600;">ER0000.sl2</span><span class="size">8,1 Mo · modifié hier 21:34</span>
+          </div>
+          <div class="tnode tnode--sel" style="padding-left:34px;">
+            <span class="chk on"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+            <span>ER0000.sl2.bak</span><span class="size">8,1 Mo</span>
+          </div>
+          <div class="tnode">
+            <span class="chk"></span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            <span style="font-weight:550;">GraphicsConfig.xml</span><span class="size">1,2 Ko</span>
+          </div>
+          <div class="tnode">
+            <span class="chk"></span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            <span style="font-weight:550;">steam_autocloud.vdf</span><span class="size">540 o</span>
+          </div>
+        </div>
+        <div class="progress">
+          <div class="progress__track"><div class="progress__fill"></div></div>
+          <div class="progress__meta"><span>Envoi vers Google Drive…</span><span><b>62 %</b> · 5,1 / 8,3 Mo · 2,4 Mo/s</span></div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--soft">Annuler</button>
+        <button class="btn btn--go" disabled>
+          <span style="width:13px;height:13px;border:2px solid var(--green-ink);border-top-color:transparent;border-radius:50%;animation:rot .7s linear infinite;display:inline-block;"></span>
+          Envoi en cours…
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ÉCRAN 6 : Suggestions cloud ════ -->
+<div class="screen" id="s-suggest">
+  <div class="overlay" style="flex:1;">
+    <div class="modal modal--wide">
+      <div class="modal__head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span class="modal__title">Jeux disponibles sur votre cloud</span>
+        <button class="ghost-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal__body">
+        <p class="settings-hint">Ces jeux sont sur votre drive et vous avez les permissions pour y accéder, mais ils ne sont pas encore dans Backseat. Indiquez (ou laissez détecter) le dossier de sauvegarde pour les ajouter.</p>
+        <div class="sugg">
+          <div class="sugg-item">
+            <div class="sugg-item__art" style="background:linear-gradient(135deg, oklch(0.5 0.14 25), oklch(0.35 0.1 320));"></div>
+            <div class="sugg-item__meta">
+              <div class="sugg-item__name">Hades</div>
+              <div class="sugg-item__sub">Partagé par Kai · sauvegarde du 12/11</div>
+              <div class="row-flex" style="margin-top:9px;">
+                <input class="input" style="padding:7px 12px;font-size:12px;" placeholder="Dossier de sauvegarde…">
+                <button class="btn btn--soft btn--sm">Détecter</button>
+              </div>
+            </div>
+            <button class="btn btn--go btn--sm">Ajouter</button>
+          </div>
+          <div class="sugg-item">
+            <div class="sugg-item__art" style="background:linear-gradient(135deg, oklch(0.55 0.12 200), oklch(0.4 0.1 240));"></div>
+            <div class="sugg-item__meta">
+              <div class="sugg-item__name">Cyberpunk 2077</div>
+              <div class="sugg-item__sub">Partagé par Nora · sauvegarde du 08/11</div>
+              <div class="row-flex" style="margin-top:9px;">
+                <input class="input" style="padding:7px 12px;font-size:12px;" placeholder="Dossier de sauvegarde…">
+                <button class="btn btn--soft btn--sm">Détecter</button>
+              </div>
+            </div>
+            <button class="btn btn--go btn--sm">Ajouter</button>
+          </div>
+          <div class="sugg-item sugg-item--added">
+            <div class="sugg-item__art" style="background:linear-gradient(135deg, oklch(0.45 0.1 330), oklch(0.35 0.08 280));"></div>
+            <div class="sugg-item__meta">
+              <div class="sugg-item__name">Baldur's Gate 3</div>
+              <div class="sugg-item__sub">Ajouté à Backseat</div>
+            </div>
+            <span class="tag-green">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Ajouté
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--soft">Plus tard</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ÉCRAN 7 : Visionneuse d'images ════ -->
+<div class="screen" id="s-images">
+  <div class="viewer">
+    <div class="viewer__shot">
+      <div class="viewer__frame">Capture d'écran 1 / 3</div>
+    </div>
+    <div class="viewer__bar">
+      <button class="ghost-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="viewer__thumbs">
+        <div class="cur" style="background:linear-gradient(135deg, oklch(0.45 0.12 165), oklch(0.35 0.09 215));"></div>
+        <div style="background:linear-gradient(135deg, oklch(0.4 0.1 250), oklch(0.3 0.07 290));"></div>
+        <div style="background:linear-gradient(135deg, oklch(0.5 0.12 90), oklch(0.4 0.1 140));"></div>
+      </div>
+      <button class="ghost-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      <span class="viewer__cap">Uploadées par <b>Kai</b> · 12/11/2026</span>
+      <button class="ghost-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- Sélecteur d'écrans -->
+<nav class="switcher">
+  <button class="on" data-go="s-splash">Démarrage</button>
+  <button data-go="s-settings-steam">Paramètres · Steam</button>
+  <button data-go="s-settings-cloud">Paramètres · Cloud</button>
+  <button data-go="s-addgame">Ajouter un jeu</button>
+  <button data-go="s-tree">Explorateur</button>
+  <button data-go="s-suggest">Suggestions cloud</button>
+  <button data-go="s-images">Images</button>
+</nav>
+
+<script>
+const btns = document.querySelectorAll('.switcher button');
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  btns.forEach(b => b.classList.toggle('on', b.dataset.go === id));
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+</script>
+</body>
+</html>

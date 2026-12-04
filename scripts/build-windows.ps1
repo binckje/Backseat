@@ -43,6 +43,10 @@ if ([string]::IsNullOrWhiteSpace($R) -or $R -match '^[oOyY]$') {
   $Dir = Read-Host "Dossier du projet"
   if ([string]::IsNullOrWhiteSpace($Dir)) { throw "Dossier vide" }
 }
+if (YesNo "Utiliser le dossier local tel quel (pas de clone/pull Git) ?") {
+  Write-Host "==> Utilisation de $Dir sans mise à jour Git"
+  if (-not (Test-Path $Dir)) { throw "Dossier introuvable : $Dir" }
+} else {
 $Branch = Ask "Branche" "main"
 if (Test-Path "$Dir\.git") {
   Write-Host "==> Mise à jour de $Dir"
@@ -59,6 +63,7 @@ if (Test-Path "$Dir\.git") {
 } else {
   Write-Host "==> Clonage dans $Dir"
   git clone --branch $Branch $RepoUrl $Dir; Check
+}
 }
 Set-Location $Dir
 Write-Host "Rust : $(rustc --version) | Node : $(node --version)"
