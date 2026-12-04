@@ -24,6 +24,8 @@ pub struct AppSettings {
     #[serde(default = "default_json_obj")] pub cloud_providers: serde_json::Value,
     #[serde(default)] pub shared_games: Vec<SharedGame>,
     #[serde(skip_serializing_if = "Option::is_none")] pub debug_logging: Option<bool>,
+    /// 'system' (default), 'light' or 'dark'
+    #[serde(default)] pub theme: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

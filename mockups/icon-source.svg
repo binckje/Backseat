@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="pad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#57e6a4"/>
+      <stop offset="1" stop-color="#3fc3d6"/>
+    </linearGradient>
+  </defs>
+  <!-- Fond : surface sombre v2 (oklch 0.14 0.012 250) -->
+  <rect width="1024" height="1024" rx="230" fill="#111419"/>
+  <rect width="1024" height="1024" rx="230" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="6"/>
+  <!-- Manette : silhouette pleine (dégradé CTA v2) -->
+  <g transform="translate(512 512)">
+    <path fill="url(#pad)" d="M -118 -158
+      L 118 -158
+      C 196 -158 244 -108 258 -20
+      C 270 54 282 148 262 196
+      C 246 234 196 238 166 206
+      L 96 130
+      C 74 106 44 94 12 96
+      L -12 96
+      C -44 94 -74 106 -96 130
+      L -166 206
+      C -196 238 -246 234 -262 196
+      C -282 148 -270 54 -258 -20
+      C -244 -108 -196 -158 -118 -158 Z"/>
+    <!-- Croix directionnelle (découpée dans le fond sombre) -->
+    <g fill="#111419">
+      <rect x="-128" y="-34" width="26" height="94" rx="13"/>
+      <rect x="-155" y="-7" width="80" height="26" rx="13"/>
+    </g>
+    <!-- Boutons (2 × 2) -->
+    <g fill="#111419">
+      <circle cx="52" cy="-52" r="15"/>
+      <circle cx="126" cy="-52" r="15"/>
+      <circle cx="52" cy="22" r="15"/>
+      <circle cx="126" cy="22" r="15"/>
+    </g>
+  </g>
+</svg>

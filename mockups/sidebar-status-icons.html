@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backseat — Maquette : statuts cloud de la sidebar</title>
+<style>
+/* ═══ Tokens (identiques à panels.html) ══════════════════════════ */
+:root {
+  --bg: oklch(0.14 0.012 250);
+  --raised: oklch(0.185 0.015 250);
+  --raised-2: oklch(0.225 0.018 250);
+  --border-subtle: oklch(1 0 0 / 7%);
+  --text-1: oklch(0.96 0.006 250);
+  --text-2: oklch(0.72 0.012 250);
+  --text-3: oklch(0.52 0.012 250);
+  --green: oklch(0.80 0.16 160);
+  --green-soft: oklch(0.80 0.16 160 / 12%);
+  --blue: oklch(0.72 0.13 235);
+  --blue-soft: oklch(0.72 0.13 235 / 12%);
+  --amber: oklch(0.80 0.14 80);
+  --amber-soft: oklch(0.80 0.14 80 / 12%);
+  --r-md: 13px; --r-sm: 9px;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: oklch(0.975 0.004 250); --raised: oklch(1 0 0); --raised-2: oklch(0.945 0.006 250);
+    --border-subtle: oklch(0.3 0.03 250 / 10%);
+    --text-1: oklch(0.20 0.02 250); --text-2: oklch(0.46 0.02 250); --text-3: oklch(0.60 0.02 250);
+    --green: oklch(0.52 0.13 160); --green-soft: oklch(0.52 0.13 160 / 10%);
+    --blue: oklch(0.52 0.14 240); --blue-soft: oklch(0.52 0.14 240 / 9%);
+    --amber: oklch(0.62 0.13 75); --amber-soft: oklch(0.62 0.13 75 / 12%);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); font-size: 14px; background: var(--bg); color: var(--text-1); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+svg { flex-shrink: 0; }
+
+/* ═══ Mise en page comparative ═══════════════════════════════════ */
+.wrap { display: flex; gap: 28px; padding: 28px; flex-wrap: wrap; justify-content: center; }
+.option { width: 300px; }
+.option__title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.option__desc { font-size: 11.5px; color: var(--text-3); margin-bottom: 14px; line-height: 1.5; }
+
+/* ═══ Réplique de la sidebar ═════════════════════════════════════ */
+.list { background: var(--raised); border-radius: var(--r-md); padding: 8px; }
+.game-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer;
+  position: relative; transition: background .12s;
+}
+.game-item:hover { background: var(--raised-2); }
+.game-item--active { background: var(--raised-2); }
+.game-item--active::before {
+  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--green);
+}
+.game-item__icon { width: 40px; height: 40px; border-radius: 11px; object-fit: cover; background: var(--raised-2); box-shadow: inset 0 0 0 1px var(--border-subtle); flex-shrink: 0; }
+.game-item__info { flex: 1; min-width: 0; }
+.game-item__name { font-size: 13px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-item--active .game-item__name { font-weight: 650; }
+.game-item__status { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; color: var(--text-3); }
+
+/* ═══ Les 3 traitements du statut ═════════════════════════════════ */
+/* A — icône seule colorée */
+.sticon { display: inline-flex; }
+.sticon--available { color: var(--green); }
+.sticon--locked    { color: var(--amber); }
+.sticon--none      { color: var(--text-3); opacity: .6; }
+
+/* B — icône dans une pastille douce */
+.stchip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; border-radius: 6px; flex-shrink: 0;
+}
+.stchip--available { background: var(--green-soft); color: var(--green); }
+.stchip--locked    { background: var(--amber-soft); color: var(--amber); }
+.stchip--none      { background: var(--raised-2); color: var(--text-3); opacity: .8; }
+
+/* C — emoji */
+.stemoji { font-size: 11px; line-height: 1; }
+
+/* Couleur du libellé */
+.status-label--available { color: var(--green); font-weight: 600; }
+.status-label--locked    { color: var(--amber); font-weight: 600; }
+.status-label--none      { color: var(--text-3); }
+
+/* Pastille plateforme Heroic (inchangée) */
+.pl-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.pl-dot--epic { background: oklch(0.62 0.19 305); }
+.pl-dot--gog { background: var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ═══ Option A : icône SVG seule colorée ═══ -->
+  <div class="option">
+    <div class="option__title">A — Icône SVG colorée</div>
+    <div class="option__desc">Le point devient une micro-icône : flèche de téléchargement (dispo), cadenas (verrouillé), cloud barré (non uploadé). Léger, cohérent avec le reste (tout est en SVG).</div>
+    <div class="list">
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23247'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Elden Ring</div>
+          <div class="game-item__status">
+            <span class="sticon sticon--available"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v12m0 0 4-4m-4 4-4-4M4 4h16"/></svg></span>
+            <span class="status-label--available">Disponible</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item game-item--active">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23442'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Hades II</div>
+          <div class="game-item__status">
+            <span class="sticon sticon--locked"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <span class="status-label--locked">Verrouillé par Nael</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23243'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Baldur's Gate 3</div>
+          <div class="game-item__status">
+            <span class="sticon sticon--none"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-.4A6 6 0 1 0 6.4 12H6a4 4 0 0 0 0 8h12a4 4 0 0 0 0-8"/><line x1="4" y1="4" x2="20" y2="20"/></svg></span>
+            <span class="status-label--none">Non uploadé</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23325'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Fortnite</div>
+          <div class="game-item__status">
+            <span class="pl-dot pl-dot--epic"></span>
+            <span class="sticon sticon--available"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v12m0 0 4-4m-4 4-4-4M4 4h16"/></svg></span>
+            <span class="status-label--available">Disponible</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23322'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Cyberpunk 2077</div>
+          <div class="game-item__status">
+            <span class="pl-dot pl-dot--gog"></span>
+            <span class="sticon sticon--locked"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <span class="status-label--locked">Verrouillé par Maëlys</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Option B : icône dans pastille douce ═══ -->
+  <div class="option">
+    <div class="option__title">B — Icône dans pastille douce</div>
+    <div class="option__desc">Mêmes icônes sur un fond arrondi teinté (green-soft / amber-soft). Plus visible, rappelle les pills des GameCards. Un peu plus « chargé » à cette taille.</div>
+    <div class="list">
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23247'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Elden Ring</div>
+          <div class="game-item__status">
+            <span class="stchip stchip--available"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v12m0 0 4-4m-4 4-4-4M4 4h16"/></svg></span>
+            <span class="status-label--available">Disponible</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item game-item--active">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23442'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Hades II</div>
+          <div class="game-item__status">
+            <span class="stchip stchip--locked"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <span class="status-label--locked">Verrouillé par Nael</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23243'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Baldur's Gate 3</div>
+          <div class="game-item__status">
+            <span class="stchip stchip--none"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-.4A6 6 0 1 0 6.4 12H6a4 4 0 0 0 0 8h12a4 4 0 0 0 0-8"/><line x1="4" y1="4" x2="20" y2="20"/></svg></span>
+            <span class="status-label--none">Non uploadé</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23325'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Fortnite</div>
+          <div class="game-item__status">
+            <span class="pl-dot pl-dot--epic"></span>
+            <span class="stchip stchip--available"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v12m0 0 4-4m-4 4-4-4M4 4h16"/></svg></span>
+            <span class="status-label--available">Disponible</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23322'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Cyberpunk 2077</div>
+          <div class="game-item__status">
+            <span class="pl-dot pl-dot--gog"></span>
+            <span class="stchip stchip--locked"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <span class="status-label--locked">Verrouillé par Maëlys</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Option C : emoji ═══ -->
+  <div class="option">
+    <div class="option__title">C — Emoji</div>
+    <div class="option__desc">✅ / 🔒 / ⬇️‑grisé. Rendu dépendant de la police système (pas identique Linux/Windows), incohérent avec la règle « tout en SVG » de la v2.</div>
+    <div class="list">
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23247'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Elden Ring</div>
+          <div class="game-item__status">
+            <span class="stemoji">✅</span>
+            <span class="status-label--available">Disponible</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item game-item--active">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23442'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Hades II</div>
+          <div class="game-item__status">
+            <span class="stemoji">🔒</span>
+            <span class="status-label--locked">Verrouillé par Nael</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23243'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Baldur's Gate 3</div>
+          <div class="game-item__status">
+            <span class="stemoji">⬇️</span>
+            <span class="status-label--none">Non uploadé</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23325'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Fortnite</div>
+          <div class="game-item__status">
+            <span class="pl-dot pl-dot--epic"></span>
+            <span class="stemoji">✅</span>
+            <span class="status-label--available">Disponible</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-item">
+        <img class="game-item__icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23322'/%3E%3C/svg%3E" alt="">
+        <div class="game-item__info">
+          <div class="game-item__name">Cyberpunk 2077</div>
+          <div class="game-item__status">
+            <span class="pl-dot pl-dot--gog"></span>
+            <span class="stemoji">🔒</span>
+            <span class="status-label--locked">Verrouillé par Maëlys</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
